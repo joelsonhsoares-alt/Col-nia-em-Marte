@@ -4,13 +4,8 @@ class Program
 {
     static void Main()
     {
-        // Mapa 8x8:
-        // "." = Planicie (--)
-        // "~" = Gelo (~~)
-        // "^" = Minerio (^^)
-        // "#" = Cratera (##)
-        string[,] mapa = new string[8, 8]
-        {
+        // '.' planície, '~' gelo, '^' minério, '#' cratera
+        string[,] mapa = {
             { ".", "~", ".", "^", "^", ".", "~", "." },
             { "^", ".", ".", ".", "#", ".", ".", "^" },
             { ".", ".", "~", ".", ".", "~", ".", "." },
@@ -21,698 +16,373 @@ class Program
             { ".", "~", ".", "^", "^", ".", "~", "." }
         };
 
-        // Posicoes das bases (linhas 0..7 = 1..8, colunas 0..7 = A..H)
-        // Jogador 1: B2 (1, 1) | Jogador 2: G7 (6, 6) | Jogador 3: G2 (1, 6) | Jogador 4: B7 (6, 1)
-        int[] baseLinha = new int[4] { 1, 6, 1, 6 };
-        int[] baseColuna = new int[4] { 1, 6, 6, 1 };
+        int[] bLin = { 1, 6, 1, 6 };
+        int[] bCol = { 1, 6, 6, 1 };
 
-        // Jogadores registados (ate 50)
-        string[] nomesRegistados = new string[50];
-        int[] jogos = new int[50];
-        int[] vitorias = new int[50];
-        int[] empates = new int[50];
-        int[] derrotas = new int[50];
-        int totalRegistados = 0;
+        
+        string[] reg = new string[50];
+        int[] jog = new int[50];
+        int[] vit = new int[50];
+        int[] emp = new int[50];
+        int[] der = new int[50];
+        int nReg = 0;
 
-        // Estado do jogo atual
-        bool jogoEmCurso = false;
-        int[] jogadoresAtivos = new int[4];
-        bool[] desistiu = new bool[4];
-        int numJogadores = 0;
-        int turnoAtual = 0;
+       
+        bool ativo = false;
+        int[] atIdx = new int[4];
+        int[] en = new int[4];
+        int[] ag = new int[4];
+        int[] me = new int[4];
+        int[] col = new int[4];
+        int nAt = 0;
+        int vez = 0;
         int ronda = 1;
-        int construcoesNoTurno = 0;
-
-        // Recursos e colonos dos jogadores no jogo atual
-        int[] energia = new int[4];
-        int[] agua = new int[4];
-        int[] metal = new int[4];
-        int[] colonos = new int[4];
-
-        // Modulos construidos no mapa ("" = vazio, "S", "X", "H")
-        string[,] modulos = new string[8, 8];
-        int[,] donos = new int[8, 8];
-
-        LimparTabuleiro(modulos, donos);
+        int obras = 0;
+        string[,] mod = new string[8, 8];
+        int[,] dono = new int[8, 8];
 
         while (true)
         {
             string? linha = Console.ReadLine();
-
-            // Termina se a linha for nula, vazia ou so com espacos
             if (string.IsNullOrWhiteSpace(linha))
             {
                 break;
             }
 
-            string[] partes = linha.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (partes.Length == 0)
+            string[] p = linha.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (p.Length == 0)
             {
                 break;
             }
 
-            string comando = partes[0];
+            string cmd = p[0];
 
-            // RJ <nome> -> Registar jogador
-            if (comando == "RJ")
+            if (cmd == "RJ")
             {
-                if (partes.Length != 2)
-                {
-                    Console.WriteLine("Instrução inválida");
-                    continue;
-                }
+                if (p.Length != 2) { Console.WriteLine("Instrução inválida"); continue; }
+                if (Array.IndexOf(reg, p[1], 0, nReg) != -1) { Console.WriteLine("Jogador existente."); continue; }
 
-                string nome = partes[1];
-                int pos = ProcurarJogadorRegistado(nomesRegistados, totalRegistados, nome);
-                if (pos != -1)
-                {
-                    Console.WriteLine("Jogador existente.");
-                    continue;
-                }
-
-                nomesRegistados[totalRegistados] = nome;
-                jogos[totalRegistados] = 0;
-                vitorias[totalRegistados] = 0;
-                empates[totalRegistados] = 0;
-                derrotas[totalRegistados] = 0;
-                totalRegistados++;
-
+                reg[nReg++] = p[1];
                 Console.WriteLine("Jogador registado com sucesso.");
             }
-            // LJ -> Listar jogadores
-            else if (comando == "LJ")
+            else if (cmd == "LJ")
             {
-                if (partes.Length != 1)
-                {
-                    Console.WriteLine("Instrução inválida");
-                    continue;
-                }
+                if (p.Length != 1) { Console.WriteLine("Instrução inválida"); continue; }
+                if (nReg == 0) { Console.WriteLine("Sem jogadores registados."); continue; }
 
-                if (totalRegistados == 0)
+                for (int i = 0; i < nReg; i++)
                 {
-                    Console.WriteLine("Sem jogadores registados.");
-                    continue;
-                }
-
-                for (int i = 0; i < totalRegistados; i++)
-                {
-                    Console.WriteLine(nomesRegistados[i] + " " +
-                                      jogos[i] + " " +
-                                      vitorias[i] + " " +
-                                      empates[i] + " " +
-                                      derrotas[i]);
+                    Console.WriteLine($"{reg[i]} {jog[i]} {vit[i]} {emp[i]} {der[i]}");
                 }
             }
-            // IJ <j1> <j2> [j3] [j4] -> Iniciar jogo (2 a 4 jogadores)
-            else if (comando == "IJ")
+            else if (cmd == "IJ")
             {
-                if (partes.Length < 3 || partes.Length > 5)
+                if (p.Length < 3 || p.Length > 5) { Console.WriteLine("Instrução inválida"); continue; }
+                if (ativo) { Console.WriteLine("Existe um jogo em curso."); continue; }
+
+                int[] tmp = new int[p.Length - 1];
+                bool ok = true;
+                for (int i = 0; i < tmp.Length; i++)
                 {
-                    Console.WriteLine("Instrução inválida");
-                    continue;
+                    int idx = Array.IndexOf(reg, p[i + 1], 0, nReg);
+                    if (idx == -1) { Console.WriteLine("Jogador inexistente."); ok = false; break; }
+                    if (Array.IndexOf(tmp, idx, 0, i) != -1) { Console.WriteLine("Jogador repetido."); ok = false; break; }
+                    tmp[i] = idx;
+                }
+                if (!ok) continue;
+
+                LimparTabuleiro(mod, dono);
+                nAt = tmp.Length;
+                for (int i = 0; i < nAt; i++)
+                {
+                    atIdx[i] = tmp[i];
+                    en[i] = 4;
+                    ag[i] = 4;
+                    me[i] = 4;
+                    col[i] = 0;
                 }
 
-                if (jogoEmCurso)
-                {
-                    Console.WriteLine("Existe um jogo em curso.");
-                    continue;
-                }
-
-                int qtd = partes.Length - 1;
-                int[] indicesTemp = new int[4];
-                bool existeErro = false;
-
-                for (int i = 0; i < qtd; i++)
-                {
-                    int idx = ProcurarJogadorRegistado(nomesRegistados, totalRegistados, partes[i + 1]);
-                    if (idx == -1)
-                    {
-                        Console.WriteLine("Jogador inexistente.");
-                        existeErro = true;
-                        break;
-                    }
-
-                    for (int j = 0; j < i; j++)
-                    {
-                        if (indicesTemp[j] == idx)
-                        {
-                            Console.WriteLine("Jogador repetido.");
-                            existeErro = true;
-                            break;
-                        }
-                    }
-
-                    if (existeErro)
-                    {
-                        break;
-                    }
-
-                    indicesTemp[i] = idx;
-                }
-
-                if (existeErro)
-                {
-                    continue;
-                }
-
-                LimparTabuleiro(modulos, donos);
-                numJogadores = qtd;
-                for (int i = 0; i < numJogadores; i++)
-                {
-                    jogadoresAtivos[i] = indicesTemp[i];
-                    desistiu[i] = false;
-                    energia[i] = 4;
-                    agua[i] = 4;
-                    metal[i] = 4;
-                    colonos[i] = 0;
-                }
-
-                jogoEmCurso = true;
-                turnoAtual = 0;
+                ativo = true;
+                vez = 0;
                 ronda = 1;
-                construcoesNoTurno = 0;
-
+                obras = 0;
                 Console.WriteLine("Jogo iniciado com sucesso.");
             }
-            // DJ -> Detalhes do jogo (mapa e estado)
-            else if (comando == "DJ")
+            else if (cmd == "DJ")
             {
-                if (partes.Length != 1)
-                {
-                    Console.WriteLine("Instrução inválida");
-                    continue;
-                }
+                if (p.Length != 1) { Console.WriteLine("Instrução inválida"); continue; }
+                if (!ativo) { Console.WriteLine("Não existe jogo em curso."); continue; }
 
-                if (!jogoEmCurso)
-                {
-                    Console.WriteLine("Não existe jogo em curso.");
-                    continue;
-                }
-
-                for (int r = 0; r < 8; r++)
-                {
-                    string linhaTexto = (r + 1) + ":";
-                    for (int c = 0; c < 8; c++)
-                    {
-                        string celula = "";
-
-                        if (modulos[r, c] != "" && donos[r, c] >= 0)
-                        {
-                            celula = modulos[r, c] + (donos[r, c] + 1);
-                        }
-                        else
-                        {
-                            bool eBaseAtiva = false;
-                            for (int i = 0; i < numJogadores; i++)
-                            {
-                                if (!desistiu[i] && baseLinha[i] == r && baseColuna[i] == c)
-                                {
-                                    celula = "B" + (i + 1);
-                                    eBaseAtiva = true;
-                                    break;
-                                }
-                            }
-
-                            if (!eBaseAtiva)
-                            {
-                                celula = mapa[r, c] + mapa[r, c];
-                            }
-                        }
-
-                        linhaTexto = linhaTexto + " " + celula;
-                    }
-                    Console.WriteLine(linhaTexto);
-                }
-
-                Console.WriteLine("Ronda " + ronda + " - Vez: " + nomesRegistados[jogadoresAtivos[turnoAtual]]);
-
-                for (int i = 0; i < numJogadores; i++)
-                {
-                    if (!desistiu[i])
-                    {
-                        Console.WriteLine("J" + (i + 1) + " " + nomesRegistados[jogadoresAtivos[i]] +
-                                          " - E:" + energia[i] +
-                                          " A:" + agua[i] +
-                                          " M:" + metal[i] +
-                                          " - Colonos: " + colonos[i]);
-                    }
-                }
+                MostrarEstadoJogo(mapa, mod, dono, bLin, bCol, reg, atIdx, en, ag, me, col, nAt, vez, ronda);
             }
-            // CM <jogador> <modulo> <coordenada> -> Construir modulo
-            else if (comando == "CM")
+            else if (cmd == "CM")
             {
-                if (partes.Length != 4)
-                {
-                    Console.WriteLine("Instrução inválida");
-                    continue;
-                }
+                if (p.Length != 4) { Console.WriteLine("Instrução inválida"); continue; }
+                if (!ativo) { Console.WriteLine("Não existe jogo em curso."); continue; }
 
-                if (!jogoEmCurso)
-                {
-                    Console.WriteLine("Não existe jogo em curso.");
-                    continue;
-                }
+                int j = IndiceJogadorAtivo(p[1], reg, nReg, atIdx, nAt);
+                if (j == -1) { Console.WriteLine("Jogador não participa no jogo em curso."); continue; }
+                if (j != vez) { Console.WriteLine("Não é a vez do jogador."); continue; }
+                if (!CoordOk(p[3])) { Console.WriteLine("Coordenada inválida."); continue; }
+                if (p[2] != "S" && p[2] != "X" && p[2] != "H") { Console.WriteLine("Módulo inválido."); continue; }
 
-                int jIdx = ProcurarJogadorAtivo(partes[1], nomesRegistados, jogadoresAtivos, desistiu, numJogadores);
-                if (jIdx == -1)
-                {
-                    Console.WriteLine("Jogador não participa no jogo em curso.");
-                    continue;
-                }
-
-                if (jIdx != turnoAtual)
-                {
-                    Console.WriteLine("Não é a vez do jogador.");
-                    continue;
-                }
-
-                if (!CoordenadaValida(partes[3]))
-                {
-                    Console.WriteLine("Coordenada inválida.");
-                    continue;
-                }
-
-                string tipoModulo = partes[2];
-                if (tipoModulo != "S" && tipoModulo != "X" && tipoModulo != "H")
-                {
-                    Console.WriteLine("Módulo inválido.");
-                    continue;
-                }
-
-                int col = partes[3][0] - 'A';
-                int lin = partes[3][1] - '1';
-
-                if (modulos[lin, col] != "")
-                {
-                    Console.WriteLine("Espaço ocupado.");
-                    continue;
-                }
-
-                if (!LigadoAColonia(lin, col, jIdx, baseLinha, baseColuna, donos))
-                {
-                    Console.WriteLine("Espaço não ligado à colónia.");
-                    continue;
-                }
-
-                if (!TerrenoCompativel(tipoModulo, mapa[lin, col]))
-                {
-                    Console.WriteLine("Terreno incompatível.");
-                    continue;
-                }
-
-                if (construcoesNoTurno >= 2)
-                {
-                    Console.WriteLine("Limite de construções do turno atingido.");
-                    continue;
-                }
-
-                bool temRecursos = true;
-                if (metal[jIdx] < 2)
-                {
-                    temRecursos = false;
-                }
-                if (tipoModulo == "X" && energia[jIdx] < 1)
-                {
-                    temRecursos = false;
-                }
-                if (tipoModulo == "H" && agua[jIdx] < 2)
-                {
-                    temRecursos = false;
-                }
-
-                if (!temRecursos)
+                int c = p[3][0] - 'A';
+                int r = p[3][1] - '1';
+                if (mod[r, c] != "") { Console.WriteLine("Espaço ocupado."); continue; }
+                if (!Ligado(r, c, j, bLin, bCol, dono)) { Console.WriteLine("Espaço não ligado à colónia."); continue; }
+                if (!TerrenoOk(p[2], mapa[r, c])) { Console.WriteLine("Terreno incompatível."); continue; }
+                if (obras >= 2) { Console.WriteLine("Limite de construções do turno atingido."); continue; }
+                if (me[j] < 2 || (p[2] == "X" && en[j] < 1) || (p[2] == "H" && ag[j] < 2))
                 {
                     Console.WriteLine("Recursos insuficientes.");
                     continue;
                 }
 
-                metal[jIdx] = metal[jIdx] - 2;
-                if (tipoModulo == "X")
-                {
-                    energia[jIdx] = energia[jIdx] - 1;
-                }
-                if (tipoModulo == "H")
-                {
-                    agua[jIdx] = agua[jIdx] - 2;
-                }
+                me[j] -= 2;
+                if (p[2] == "X") en[j] -= 1;
+                if (p[2] == "H") ag[j] -= 2;
 
-                modulos[lin, col] = tipoModulo;
-                donos[lin, col] = jIdx;
-                construcoesNoTurno++;
-
+                mod[r, c] = p[2];
+                dono[r, c] = j;
+                obras++;
                 Console.WriteLine("Módulo construído.");
             }
-            // TR <jogador> <origem> <destino> -> Trocar 2 recursos por 1
-            else if (comando == "TR")
+            else if (cmd == "TR")
             {
-                if (partes.Length != 4)
-                {
-                    Console.WriteLine("Instrução inválida");
-                    continue;
-                }
+                if (p.Length != 4) { Console.WriteLine("Instrução inválida"); continue; }
+                if (!ativo) { Console.WriteLine("Não existe jogo em curso."); continue; }
 
-                if (!jogoEmCurso)
-                {
-                    Console.WriteLine("Não existe jogo em curso.");
-                    continue;
-                }
+                int j = IndiceJogadorAtivo(p[1], reg, nReg, atIdx, nAt);
+                if (j == -1) { Console.WriteLine("Jogador não participa no jogo em curso."); continue; }
+                if (j != vez) { Console.WriteLine("Não é a vez do jogador."); continue; }
+                if (!RecursoValido(p[2]) || !RecursoValido(p[3])) { Console.WriteLine("Recurso inválido."); continue; }
+                if (p[2] == p[3]) { Console.WriteLine("Os recursos têm de ser diferentes."); continue; }
+                if (GetRec(p[2], en[j], ag[j], me[j]) < 2) { Console.WriteLine("Recursos insuficientes."); continue; }
 
-                int jIdx = ProcurarJogadorAtivo(partes[1], nomesRegistados, jogadoresAtivos, desistiu, numJogadores);
-                if (jIdx == -1)
-                {
-                    Console.WriteLine("Jogador não participa no jogo em curso.");
-                    continue;
-                }
-
-                if (jIdx != turnoAtual)
-                {
-                    Console.WriteLine("Não é a vez do jogador.");
-                    continue;
-                }
-
-                string origem = partes[2];
-                string destino = partes[3];
-
-                if ((origem != "E" && origem != "A" && origem != "M") ||
-                    (destino != "E" && destino != "A" && destino != "M"))
-                {
-                    Console.WriteLine("Recurso inválido.");
-                    continue;
-                }
-
-                if (origem == destino)
-                {
-                    Console.WriteLine("Os recursos têm de ser diferentes.");
-                    continue;
-                }
-
-                int qtdOrigem = ObterRecurso(origem, energia[jIdx], agua[jIdx], metal[jIdx]);
-                if (qtdOrigem < 2)
-                {
-                    Console.WriteLine("Recursos insuficientes.");
-                    continue;
-                }
-
-                AlterarRecurso(origem, -2, ref energia[jIdx], ref agua[jIdx], ref metal[jIdx]);
-                AlterarRecurso(destino, 1, ref energia[jIdx], ref agua[jIdx], ref metal[jIdx]);
-
+                AddRec(p[2], -2, ref en[j], ref ag[j], ref me[j]);
+                AddRec(p[3], 1, ref en[j], ref ag[j], ref me[j]);
                 Console.WriteLine("Troca efetuada.");
             }
-            // DM <jogador> <coordenada> -> Demolir modulo
-            else if (comando == "DM")
+            else if (cmd == "DM")
             {
-                if (partes.Length != 3)
-                {
-                    Console.WriteLine("Instrução inválida");
-                    continue;
-                }
+                if (p.Length != 3) { Console.WriteLine("Instrução inválida"); continue; }
+                if (!ativo) { Console.WriteLine("Não existe jogo em curso."); continue; }
 
-                if (!jogoEmCurso)
-                {
-                    Console.WriteLine("Não existe jogo em curso.");
-                    continue;
-                }
+                int j = IndiceJogadorAtivo(p[1], reg, nReg, atIdx, nAt);
+                if (j == -1) { Console.WriteLine("Jogador não participa no jogo em curso."); continue; }
+                if (j != vez) { Console.WriteLine("Não é a vez do jogador."); continue; }
+                if (!CoordOk(p[2])) { Console.WriteLine("Coordenada inválida."); continue; }
 
-                int jIdx = ProcurarJogadorAtivo(partes[1], nomesRegistados, jogadoresAtivos, desistiu, numJogadores);
-                if (jIdx == -1)
-                {
-                    Console.WriteLine("Jogador não participa no jogo em curso.");
-                    continue;
-                }
+                int c = p[2][0] - 'A';
+                int r = p[2][1] - '1';
+                if (dono[r, c] != j) { Console.WriteLine("Não existe módulo do jogador nesse espaço."); continue; }
 
-                if (jIdx != turnoAtual)
-                {
-                    Console.WriteLine("Não é a vez do jogador.");
-                    continue;
-                }
-
-                if (!CoordenadaValida(partes[2]))
-                {
-                    Console.WriteLine("Coordenada inválida.");
-                    continue;
-                }
-
-                int col = partes[2][0] - 'A';
-                int lin = partes[2][1] - '1';
-
-                if (donos[lin, col] != jIdx || modulos[lin, col] == "")
-                {
-                    Console.WriteLine("Não existe módulo do jogador nesse espaço.");
-                    continue;
-                }
-
-                modulos[lin, col] = "";
-                donos[lin, col] = -1;
-                metal[jIdx] = metal[jIdx] + 1;
-
+                mod[r, c] = "";
+                dono[r, c] = -1;
+                me[j] += 1;
                 Console.WriteLine("Módulo demolido.");
             }
-            // TT -> Terminar turno
-            else if (comando == "TT")
+            else if (cmd == "TT")
             {
-                if (partes.Length != 1)
-                {
-                    Console.WriteLine("Instrução inválida");
-                    continue;
-                }
+                if (p.Length != 1) { Console.WriteLine("Instrução inválida"); continue; }
+                if (!ativo) { Console.WriteLine("Não existe jogo em curso."); continue; }
 
-                if (!jogoEmCurso)
-                {
-                    Console.WriteLine("Não existe jogo em curso.");
-                    continue;
-                }
-
-                int prodEnergia = 1;
-                int prodAgua = 1;
-                int prodMetal = 1;
-                int totalHabitats = 0;
-
+                int pe = 1, pa = 1, pm = 1, hab = 0;
                 for (int r = 0; r < 8; r++)
                 {
                     for (int c = 0; c < 8; c++)
                     {
-                        if (donos[r, c] == turnoAtual)
+                        if (dono[r, c] == vez)
                         {
-                            if (modulos[r, c] == "S")
-                            {
-                                prodEnergia = prodEnergia + 2;
-                            }
-                            else if (modulos[r, c] == "X")
-                            {
-                                if (mapa[r, c] == "~")
-                                {
-                                    prodAgua = prodAgua + 2;
-                                }
-                                else if (mapa[r, c] == "^")
-                                {
-                                    prodMetal = prodMetal + 2;
-                                }
-                            }
-                            else if (modulos[r, c] == "H")
-                            {
-                                totalHabitats++;
-                            }
+                            if (mod[r, c] == "S") pe += 2;
+                            else if (mod[r, c] == "X" && mapa[r, c] == "~") pa += 2;
+                            else if (mod[r, c] == "X" && mapa[r, c] == "^") pm += 2;
+                            else if (mod[r, c] == "H") hab++;
                         }
                     }
                 }
 
-                if (ronda % 5 == 0)
+                if (ronda % 5 == 0) pe /= 2;
+                en[vez] += pe;
+                ag[vez] += pa;
+                me[vez] += pm;
+
+                int ativos = Math.Min(hab, Math.Min(en[vez], ag[vez]));
+                if (ativos < 0) ativos = 0;
+                en[vez] -= ativos;
+                ag[vez] -= ativos;
+                col[vez] += ativos;
+
+                Console.WriteLine($"Turno terminado. Produção: E+{pe} A+{pa} M+{pm}. Habitats ativos: {ativos} de {hab}.");
+
+                if (col[vez] >= 15)
                 {
-                    prodEnergia = prodEnergia / 2;
-                }
-
-                energia[turnoAtual] = energia[turnoAtual] + prodEnergia;
-                agua[turnoAtual] = agua[turnoAtual] + prodAgua;
-                metal[turnoAtual] = metal[turnoAtual] + prodMetal;
-
-                int habitatsAtivos = totalHabitats;
-                if (energia[turnoAtual] < habitatsAtivos)
-                {
-                    habitatsAtivos = energia[turnoAtual];
-                }
-                if (agua[turnoAtual] < habitatsAtivos)
-                {
-                    habitatsAtivos = agua[turnoAtual];
-                }
-                if (habitatsAtivos < 0)
-                {
-                    habitatsAtivos = 0;
-                }
-
-                energia[turnoAtual] = energia[turnoAtual] - habitatsAtivos;
-                agua[turnoAtual] = agua[turnoAtual] - habitatsAtivos;
-                colonos[turnoAtual] = colonos[turnoAtual] + habitatsAtivos;
-
-                Console.WriteLine("Turno terminado. Produção: E+" + prodEnergia +
-                                  " A+" + prodAgua +
-                                  " M+" + prodMetal +
-                                  ". Habitats ativos: " + habitatsAtivos + " de " + totalHabitats + ".");
-
-                if (colonos[turnoAtual] >= 15)
-                {
-                    int idxVencedor = jogadoresAtivos[turnoAtual];
-                    vitorias[idxVencedor]++;
-
-                    for (int i = 0; i < numJogadores; i++)
-                    {
-                        if (!desistiu[i])
-                        {
-                            jogos[jogadoresAtivos[i]]++;
-                            if (i != turnoAtual)
-                            {
-                                derrotas[jogadoresAtivos[i]]++;
-                            }
-                        }
-                    }
-
-                    Console.WriteLine("Vitória de " + nomesRegistados[idxVencedor] + ".");
-                    jogoEmCurso = false;
+                    RegistarVencedorUnico(vez, reg, atIdx, jog, vit, der, nAt);
+                    Console.WriteLine($"Vitória de {reg[atIdx[vez]]}.");
+                    ativo = false;
                     continue;
                 }
 
-                int proximo = (turnoAtual + 1) % numJogadores;
-                while (desistiu[proximo])
-                {
-                    proximo = (proximo + 1) % numJogadores;
-                }
+                vez = (vez + 1) % nAt;
+                if (vez == 0) ronda++;
+                obras = 0;
+                Console.WriteLine($"Novo turno do jogador {reg[atIdx[vez]]}.");
+            }
+            else if (cmd == "TJ")
+            {
+                if (p.Length != 1) { Console.WriteLine("Instrução inválida"); continue; }
+                if (!ativo) { Console.WriteLine("Não existe jogo em curso."); continue; }
 
-                if (proximo <= turnoAtual)
-                {
-                    ronda++;
-                }
-
-                turnoAtual = proximo;
-                construcoesNoTurno = 0;
-
-                Console.WriteLine("Novo turno do jogador " + nomesRegistados[jogadoresAtivos[turnoAtual]] + ".");
+                TerminarPorMaiorColonos(reg, atIdx, col, jog, vit, emp, der, nAt);
+                ativo = false;
             }
             else
             {
                 Console.WriteLine("Instrução inválida");
             }
         }
+
+        MostrarDicas();
     }
 
-    static void LimparTabuleiro(string[,] modulos, int[,] donos)
+    static void LimparTabuleiro(string[,] mod, int[,] dono)
     {
         for (int r = 0; r < 8; r++)
         {
             for (int c = 0; c < 8; c++)
             {
-                modulos[r, c] = "";
-                donos[r, c] = -1;
+                mod[r, c] = "";
+                dono[r, c] = -1;
             }
         }
     }
 
-    static int ProcurarJogadorRegistado(string[] nomes, int total, string alvo)
+    static void MostrarEstadoJogo(
+        string[,] mapa, string[,] mod, int[,] dono, int[] bLin, int[] bCol,
+        string[] reg, int[] atIdx, int[] en, int[] ag, int[] me, int[] col,
+        int nAt, int vez, int ronda)
     {
-        for (int i = 0; i < total; i++)
+        for (int r = 0; r < 8; r++)
         {
-            if (nomes[i] == alvo)
+            string s = (r + 1) + ":";
+            for (int c = 0; c < 8; c++)
             {
-                return i;
+                string cel = mod[r, c] != "" ? mod[r, c] + (dono[r, c] + 1) :
+                             (r == bLin[0] && c == bCol[0]) ? "B1" :
+                             (r == bLin[1] && c == bCol[1]) ? "B2" :
+                             mapa[r, c] + mapa[r, c];
+                s += " " + cel;
             }
+            Console.WriteLine(s);
         }
-        return -1;
-    }
 
-    static int ProcurarJogadorAtivo(string nome, string[] nomesRegistados, int[] jogadoresAtivos, bool[] desistiu, int numJogadores)
-    {
-        for (int i = 0; i < numJogadores; i++)
+        Console.WriteLine($"Ronda {ronda} - Vez: {reg[atIdx[vez]]}");
+        for (int i = 0; i < nAt; i++)
         {
-            if (!desistiu[i] && nomesRegistados[jogadoresAtivos[i]] == nome)
-            {
-                return i;
-            }
+            Console.WriteLine($"J{i + 1} {reg[atIdx[i]]} - E:{en[i]} A:{ag[i]} M:{me[i]} - Colonos: {col[i]}");
         }
-        return -1;
     }
 
-    static bool CoordenadaValida(string texto)
+    static int IndiceJogadorAtivo(string nome, string[] reg, int nReg, int[] atIdx, int nAt)
     {
-        if (texto.Length != 2)
-        {
-            return false;
-        }
-
-        char letra = texto[0];
-        char numero = texto[1];
-
-        bool letraOk = (letra >= 'A' && letra <= 'H');
-        bool numeroOk = (numero >= '1' && numero <= '8');
-
-        return letraOk && numeroOk;
+        int idxReg = Array.IndexOf(reg, nome, 0, nReg);
+        if (idxReg == -1) return -1;
+        return Array.IndexOf(atIdx, idxReg, 0, nAt);
     }
 
-    static bool LigadoAColonia(int lin, int col, int jIdx, int[] baseLinha, int[] baseColuna, int[,] donos)
-    {
-        int[] dLin = new int[4] { -1, 1, 0, 0 };
-        int[] dCol = new int[4] { 0, 0, -1, 1 };
+    static bool CoordOk(string s) => s.Length == 2 && s[0] >= 'A' && s[0] <= 'H' && s[1] >= '1' && s[1] <= '8';
 
+    static bool Ligado(int r, int c, int j, int[] bLin, int[] bCol, int[,] dono)
+    {
+        int[] dr = { -1, 1, 0, 0 };
+        int[] dc = { 0, 0, -1, 1 };
         for (int k = 0; k < 4; k++)
         {
-            int novaLin = lin + dLin[k];
-            int novaCol = col + dCol[k];
-
-            if (novaLin >= 0 && novaLin < 8 && novaCol >= 0 && novaCol < 8)
+            int nr = r + dr[k];
+            int nc = c + dc[k];
+            if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8)
             {
-                if (novaLin == baseLinha[jIdx] && novaCol == baseColuna[jIdx])
-                {
-                    return true;
-                }
-                if (donos[novaLin, novaCol] == jIdx)
-                {
-                    return true;
-                }
+                if ((nr == bLin[j] && nc == bCol[j]) || dono[nr, nc] == j) return true;
+            }
+        }
+        return false;
+    }
+
+    static bool TerrenoOk(string m, string t) =>
+        t != "#" && ((m == "S" && t == ".") || (m == "X" && (t == "~" || t == "^")) || (m == "H" && t == "."));
+
+    static bool RecursoValido(string r) => r == "E" || r == "A" || r == "M";
+
+    static int GetRec(string r, int e, int a, int m) => r == "E" ? e : r == "A" ? a : m;
+
+    static void AddRec(string r, int d, ref int e, ref int a, ref int m)
+    {
+        if (r == "E") e += d;
+        else if (r == "A") a += d;
+        else m += d;
+    }
+
+    static void RegistarVencedorUnico(int vez, string[] reg, int[] atIdx, int[] jog, int[] vit, int[] der, int nAt)
+    {
+        vit[atIdx[vez]]++;
+        for (int i = 0; i < nAt; i++)
+        {
+            jog[atIdx[i]]++;
+            if (i != vez) der[atIdx[i]]++;
+        }
+    }
+
+    static void TerminarPorMaiorColonos(
+        string[] reg, int[] atIdx, int[] col, int[] jog, int[] vit, int[] emp, int[] der, int nAt)
+    {
+        int maxCol = col[0];
+        for (int i = 1; i < nAt; i++)
+        {
+            if (col[i] > maxCol) maxCol = col[i];
+        }
+
+        int contagemMax = 0;
+        int idxVencedor = -1;
+        for (int i = 0; i < nAt; i++)
+        {
+            if (col[i] == maxCol)
+            {
+                contagemMax++;
+                idxVencedor = i;
             }
         }
 
-        return false;
+        for (int i = 0; i < nAt; i++)
+        {
+            jog[atIdx[i]]++;
+        }
+
+        if (contagemMax > 1)
+        {
+            for (int i = 0; i < nAt; i++)
+            {
+                if (col[i] == maxCol) emp[atIdx[i]]++;
+                else der[atIdx[i]]++;
+            }
+            Console.WriteLine($"Jogo terminado em empate com {maxCol} colonos.");
+        }
+        else
+        {
+            vit[atIdx[idxVencedor]]++;
+            for (int i = 0; i < nAt; i++)
+            {
+                if (i != idxVencedor) der[atIdx[i]]++;
+            }
+            Console.WriteLine($"Jogo terminado. Vencedor: {reg[atIdx[idxVencedor]]} com {maxCol} colonos.");
+        }
     }
 
-    static bool TerrenoCompativel(string modulo, string terreno)
+    static void MostrarDicas()
     {
-        if (terreno == "#")
-        {
-            return false;
-        }
-        if (modulo == "S")
-        {
-            return terreno == ".";
-        }
-        if (modulo == "X")
-        {
-            return terreno == "~" || terreno == "^";
-        }
-        if (modulo == "H")
-        {
-            return terreno == ".";
-        }
-        return false;
-    }
-
-    static int ObterRecurso(string tipo, int e, int a, int m)
-    {
-        if (tipo == "E") return e;
-        if (tipo == "A") return a;
-        if (tipo == "M") return m;
-        return 0;
-    }
-
-    static void AlterarRecurso(string tipo, int valor, ref int e, ref int a, ref int m)
-    {
-        if (tipo == "E")
-        {
-            e = e + valor;
-        }
-        else if (tipo == "A")
-        {
-            a = a + valor;
-        }
-        else if (tipo == "M")
-        {
-            m = m + valor;
-        }
+        Console.WriteLine();
+        Console.WriteLine(" Dicas de jogo ");
+        Console.WriteLine(" Equilibra Energia e Agua para os Habitats crescerem no TT.");
+        Console.WriteLine(" Gere bem o limite de 2 construcoes por turno e usa TR ou DM quando precisares.");
+        Console.WriteLine(" O primeiro a chegar a 15 colonos no TT vence de imediato; se quiserem decidir por mais colonos no fim de uma ronda, usem TJ.");
     }
 }
