@@ -1,0 +1,15 @@
+C:\Users\izild\OneDrive\Documentos\IADE CS\Programação\projeto\Col-nia-em-Marte\src\bin\Debug\net10.0\src.exe
+C:\Users\izild\OneDrive\Documentos\IADE CS\Programação\projeto\Col-nia-em-Marte\src\bin\Debug\net10.0\src.deps.json
+C:\Users\izild\OneDrive\Documentos\IADE CS\Programação\projeto\Col-nia-em-Marte\src\bin\Debug\net10.0\src.runtimeconfig.json
+C:\Users\izild\OneDrive\Documentos\IADE CS\Programação\projeto\Col-nia-em-Marte\src\bin\Debug\net10.0\src.dll
+C:\Users\izild\OneDrive\Documentos\IADE CS\Programação\projeto\Col-nia-em-Marte\src\bin\Debug\net10.0\src.pdb
+C:\Users\izild\OneDrive\Documentos\IADE CS\Programação\projeto\Col-nia-em-Marte\src\obj\Debug\net10.0\src.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\izild\OneDrive\Documentos\IADE CS\Programação\projeto\Col-nia-em-Marte\src\obj\Debug\net10.0\src.AssemblyInfoInputs.cache
+C:\Users\izild\OneDrive\Documentos\IADE CS\Programação\projeto\Col-nia-em-Marte\src\obj\Debug\net10.0\src.AssemblyInfo.cs
+C:\Users\izild\OneDrive\Documentos\IADE CS\Programação\projeto\Col-nia-em-Marte\src\obj\Debug\net10.0\src.csproj.CoreCompileInputs.cache
+C:\Users\izild\OneDrive\Documentos\IADE CS\Programação\projeto\Col-nia-em-Marte\src\obj\Debug\net10.0\src.sourcelink.json
+C:\Users\izild\OneDrive\Documentos\IADE CS\Programação\projeto\Col-nia-em-Marte\src\obj\Debug\net10.0\src.dll
+C:\Users\izild\OneDrive\Documentos\IADE CS\Programação\projeto\Col-nia-em-Marte\src\obj\Debug\net10.0\refint\src.dll
+C:\Users\izild\OneDrive\Documentos\IADE CS\Programação\projeto\Col-nia-em-Marte\src\obj\Debug\net10.0\src.pdb
+C:\Users\izild\OneDrive\Documentos\IADE CS\Programação\projeto\Col-nia-em-Marte\src\obj\Debug\net10.0\src.genruntimeconfig.cache
+C:\Users\izild\OneDrive\Documentos\IADE CS\Programação\projeto\Col-nia-em-Marte\src\obj\Debug\net10.0\ref\src.dll
